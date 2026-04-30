@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คลังอุปกรณ์ | TTS User</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root {
+            --apple-bg: #f5f5f7; --blue: #0071e3; --white: #ffffff;
+            --border: #d2d2d7; --text-main: #1d1d1f; --text-sub: #86868b;
+        }
+        body { margin: 0; font-family: -apple-system, sans-serif; background-color: var(--apple-bg); color: var(--text-main); }
+        
+        /* Navigation */
+        .nav-header { background: #fff; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e5e5; position: sticky; top: 0; z-index: 100; }
+        .back-btn { text-decoration: none; color: var(--blue); font-size: 14px; font-weight: 500; }
+        
+        .container { max-width: 1100px; margin: 40px auto; padding: 0 20px; }
+        
+        /* Header & Actions */
+        .header-section { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 30px; }
+        .action-group { display: flex; gap: 12px; align-items: center; }
+        
+        .search-container { position: relative; }
+        .search-box { width: 280px; padding: 10px 15px 10px 40px; border-radius: 12px; border: 1px solid var(--border); background: #eee; outline: none; font-size: 14px; }
+        .search-icon { position: absolute; left: 15px; top: 12px; color: var(--text-sub); }
+
+        .btn-export {
+            background-color: #217346; color: white; border: none; padding: 10px 18px;
+            border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-export:hover { background-color: #1a5a37; }
+
+        /* Stock Table Card */
+        .stock-card { background: var(--white); border-radius: 24px; padding: 10px 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 20px 15px; font-size: 13px; color: var(--text-sub); border-bottom: 1px solid #eee; }
+        td { padding: 25px 15px; border-bottom: 1px solid #f9f9f9; font-size: 14px; }
+
+        /* Progress Bar */
+        .progress-container { width: 150px; }
+        .progress-bg { width: 100%; height: 6px; background: #eee; border-radius: 10px; margin-top: 8px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 10px; transition: width 0.5s ease-in-out; }
+
+        /* Status Badges */
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status-normal { background: #e8f5e9; color: #34c759; }
+        .status-low { background: #fff1f0; color: #ff3b30; }
+
+        h1 { margin: 0; font-size: 32px; font-weight: 700; }
+        p.subtitle { color: var(--text-sub); margin: 5px 0 0 0; }
+    </style>
+</head>
+<body>
+
+    <div class="nav-header">
+        <a href="index.html" class="back-btn"><i class="fas fa-chevron-left"></i> กลับหน้าหลัก</a>
+        <div style="font-weight: 600;">คลังอุปกรณ์ (โหมดดูอย่างเดียว)</div>
+        <div style="width: 60px;"></div>
+    </div>
+
+    <div class="container">
+        <div class="header-section">
+            <div>
+                <h1>คลังอุปกรณ์</h1>
+                <p class="subtitle">ตรวจสอบสถานะสินค้าคงคลังแบบ Real-time</p>
+            </div>
+            <div class="action-group">
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อสินค้าหรือรุ่น..." onkeyup="filterStock()">
+                </div>
+                <button class="btn-export" onclick="exportExcel()">
+                    <i class="fas fa-file-excel"></i> นำออก Excel
+                </button>
+            </div>
+        </div>
+
+        <div class="stock-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>รายการสินค้า / รุ่น</th>
+                        <th>คงเหลือ / สูงสุด</th>
+                        <th>สถานะ</th>
+                    </tr>
+                </thead>
+                <tbody id="user-stock-body">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // ฟังก์ชันโหลดข้อมูลจาก LocalStorage (ที่ Admin บันทึกไว้)
+        function loadStockData() {
+            const stock = JSON.parse(localStorage.getItem('productStock')) || [];
+            renderTable(stock);
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('user-stock-body');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" align="center" style="padding:50px; color:#86868b;">ไม่มีสินค้าในคลังขณะนี้</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.map(item => {
+                const percent = (item.current / item.max) * 100;
+                const isLow = percent < 30; // ถ้าน้อยกว่า 30% จะขึ้นแจ้งเตือนสีแดง
+                
+                return `
+                    <tr>
+                        <td>
+                            <strong>${item.name}</strong><br>
+                            <small style="color:var(--text-sub)">${item.model}</small>
+                        </td>
+                        <td>
+                            <div class="progress-container">
+                                <strong>${item.current}</strong> / <span style="color:var(--text-sub)">${item.max}</span>
+                                <div class="progress-bg">
+                                    <div class="progress-fill" style="width: ${Math.min(percent, 100)}%; background: ${isLow ? '#ff3b30' : '#0071e3'};"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="status-badge ${isLow ? 'status-low' : 'status-normal'}">
+                                ${isLow ? 'ใกล้หมด' : 'ปกติ'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ฟังก์ชันค้นหา
+        function filterStock() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const stock = JSON.parse(localStorage.getItem('productStock')) || [];
+            const filtered = stock.filter(item => 
+                item.name.toLowerCase().includes(query) || 
+                item.model.toLowerCase().includes(query)
+            );
+            renderTable(filtered);
+        }
+
+        // ฟังก์ชันส่งออกไฟล์ Excel
+        function exportExcel() {
+            const stock = JSON.parse(localStorage.getItem('productStock')) || [];
+            if (stock.length === 0) return alert("ไม่มีข้อมูลสำหรับการ Export");
+
+            const dataForExport = stock.map(item => ({
+                "ชื่อสินค้า": item.name,
+                "รุ่น/โมเดล": item.model,
+                "จำนวนคงเหลือ": item.current,
+                "จำนวนสูงสุด": item.max,
+                "สถานะ": (item.current / item.max * 100) < 30 ? "ใกล้หมด" : "ปกติ"
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(dataForExport);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Inventory");
+            
+            const dateStr = new Date().toLocaleDateString('th-TH').replace(/\//g, '-');
+            XLSX.writeFile(workbook, `TTS_Stock_Report_${dateStr}.xlsx`);
+        }
+
+        // โหลดข้อมูลทันทีเมื่อเปิดหน้า
+        window.onload = loadStockData;
+        
+        // เช็คข้อมูลใหม่ทุกๆ 5 วินาที (Optional: เพื่อความ Real-time โดยไม่ต้องรีเฟรชหน้า)
+        setInterval(loadStockData, 5000);
+    </script>
+</body>
+</html>

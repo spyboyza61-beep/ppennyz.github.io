@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Detail View | TTS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --apple-blue: #0071e3;
+            --apple-bg: #f5f5f7;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--apple-bg);
+            padding: 40px 20px;
+        }
+
+        .admin-report {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            border-radius: 30px;
+            padding: 50px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .header h1 { margin: 0; color: var(--apple-blue); font-size: 24px; }
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .grid-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .info-group label {
+            display: block;
+            color: #86868b;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .info-group div {
+            font-size: 17px;
+            font-weight: 500;
+        }
+
+        .content-section {
+            background: #f9f9fb;
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+        }
+
+        .content-section h3 { margin: 0 0 15px 0; font-size: 16px; color: var(--apple-blue); }
+        .content-body { line-height: 1.8; color: #333; white-space: pre-wrap; }
+
+        .admin-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 40px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 16px;
+            border-radius: 15px;
+            text-align: center;
+            text-decoration: none;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-pdf { background: var(--apple-blue); color: white; }
+        .btn-back { background: #e8e8ed; color: #1d1d1f; }
+
+        @media print {
+            .admin-actions, .btn-back { display: none; }
+            body { background: white; padding: 0; }
+            .admin-report { box-shadow: none; width: 100%; border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="admin-report">
+        <div class="header">
+            <div>
+                <h1>รายงานการแจ้งซ่อม (สำหรับผู้ดูแลระบบ)</h1>
+                <p style="color:#86868b; margin:5px 0;">ID: <span id="r-id">#RE-XXXXX</span></p>
+            </div>
+            <div id="r-status" class="status-badge"></div>
+        </div>
+
+        <div class="grid-info">
+            <div class="info-group">
+                <label>วันที่แจ้งซ่อม</label>
+                <div id="r-date">-</div>
+            </div>
+            <div class="info-group">
+                <label>ผู้แจ้งซ่อม / หน่วยงาน</label>
+                <div id="r-name">-</div>
+            </div>
+            <div class="info-group">
+                <label>สถานที่ติดตั้ง (พิมพ์โดยผู้แจ้ง)</label>
+                <div id="r-location">-</div>
+            </div>
+            <div class="info-group">
+                <label>ชื่ออุปกรณ์ / รุ่น</label>
+                <div id="r-device">-</div>
+            </div>
+            <div class="info-group">
+                <label>S/N อุปกรณ์</label>
+                <div id="r-sn">-</div>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <h3>เนื้อหาและรายละเอียดอาการเสีย</h3>
+            <div class="content-body" id="r-detail">-</div>
+        </div>
+
+        <div class="admin-actions">
+            <a href="admin-repair.html" class="btn btn-back">ย้อนกลับหน้าจัดการ</a>
+            <button onclick="window.print()" class="btn btn-pdf">
+                <i class="fas fa-print"></i> พิมพ์เอกสารรายงาน
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // เช็คสิทธิ์ Admin ก่อนแสดงผล
+        const role = localStorage.getItem('role');
+        if(role !== 'admin') {
+            alert('สิทธิ์ของคุณไม่สามารถเข้าถึงหน้านี้ได้');
+            window.location.href = 'index.html';
+        }
+
+        window.onload = function() {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id');
+            const repairs = JSON.parse(localStorage.getItem('myRepairs')) || [];
+            const data = repairs.find(r => r.id === id);
+
+            if (data) {
+                document.getElementById('r-id').innerText = data.id;
+                document.getElementById('r-date').innerText = data.date;
+                document.getElementById('r-name').innerText = data.name;
+                document.getElementById('r-location').innerText = data.location;
+                document.getElementById('r-device').innerText = data.deviceName || "ไม่ระบุ";
+                document.getElementById('r-sn').innerText = data.sn;
+                document.getElementById('r-detail').innerText = data.detail;
+                
+                const st = document.getElementById('r-status');
+                st.innerText = data.status;
+                st.style.background = getStatusColor(data.status) + '15';
+                st.style.color = getStatusColor(data.status);
+            }
+        };
+
+        function getStatusColor(s) {
+            if(s === 'รอช่างตรวจสอบ') return '#ff9500';
+            if(s === 'กำลังดำเนินการ') return '#0071e3';
+            if(s === 'ซ่อมเสร็จสิ้น') return '#34c759';
+            return '#86868b';
+        }
+    </script>
+</body>
+</html>

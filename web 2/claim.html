@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS - ระบบเคลมสินค้า</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --blue: #007bff; --bg: #f4f7f9; --text: #333; --border: #dee2e6; --red: #ff3b30; --gray: #888; }
+        body { font-family: 'Sarabun', sans-serif; background: var(--bg); margin: 0; color: var(--text); }
+        .header { background: #fff; padding: 15px 40px; display: flex; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+        .btn-back { text-decoration: none; color: var(--blue); font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .nav-title { flex: 1; text-align: center; font-weight: bold; font-size: 18px; color: var(--blue); margin-right: 100px; }
+        .main-content { max-width: 1200px; margin: 40px auto; padding: 0 20px; display: grid; grid-template-columns: 380px 1fr; gap: 30px; }
+        .card { background: #fff; border-radius: 15px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); height: fit-content; }
+        .card-title { font-weight: bold; margin-bottom: 20px; font-size: 18px; border-left: 5px solid var(--blue); padding-left: 12px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; color: #666; margin-bottom: 5px; font-weight: bold; }
+        input, textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; box-sizing: border-box; font-family: 'Sarabun'; background: #fafafa; }
+        .preview-container { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .img-box { position: relative; width: 60px; height: 60px; }
+        .img-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; }
+        .btn-del-img { position: absolute; top: -5px; right: -5px; background: var(--red); color: #fff; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; border: 2px solid #fff; cursor: pointer; }
+        .btn-main { background: var(--blue); color: #fff; border: none; width: 100%; padding: 15px; border-radius: 12px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        .table-card { padding: 0; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #fafafa; padding: 15px; text-align: left; font-size: 13px; color: #888; border-bottom: 1px solid var(--border); }
+        td { padding: 18px 15px; border-bottom: 1px solid var(--border); font-size: 14px; }
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; color: white; }
+        .action-link { color: var(--blue); text-decoration: none; font-weight: bold; cursor: pointer; margin-right: 12px; }
+        .btn-cancel-claim { color: var(--red); font-weight: bold; cursor: pointer; font-size: 13px; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+        .modal-content { background: #fff; margin: 5% auto; width: 90%; max-width: 500px; border-radius: 20px; padding: 30px; max-height: 85vh; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="index.html" class="btn-back"><i class="fas fa-chevron-left"></i> กลับหน้าหลัก</a>
+        <div class="nav-title"><i class="fas fa-box-open"></i> TTS CLAIM SYSTEM</div>
+    </div>
+
+    <div class="main-content">
+        <!-- ฝั่งฟอร์มส่งเคลม -->
+        <div class="card">
+            <div class="card-title" id="form-title">ลงทะเบียนเคลมสินค้า</div>
+            <input type="hidden" id="edit-id">
+            <div class="form-group"><label>ชื่อผู้แจ้งเคลม</label><input type="text" id="c-name" placeholder="ชื่อ-นามสกุล"></div>
+            <div class="form-group"><label>Serial Number (S/N)</label><input type="text" id="c-sn" placeholder="ระบุหมายเลขซีเรียล"></div>
+            <div class="form-group"><label>รุ่นสินค้า</label><input type="text" id="c-model" placeholder="ระบุรุ่นสินค้า"></div>
+            <div class="form-group"><label>รายละเอียดปัญหา</label><textarea id="c-desc" rows="3"></textarea></div>
+            <div class="form-group">
+                <label><i class="fas fa-camera"></i> รูปถ่ายสินค้า</label>
+                <input type="file" id="c-files" accept="image/*" multiple onchange="handleImages()">
+                <div id="preview-area" class="preview-container"></div>
+            </div>
+            <button class="btn-main" onclick="saveClaim()">ส่งข้อมูลการเคลม</button>
+            <button id="btn-reset" onclick="resetForm()" style="display:none; width:100%; margin-top:10px; background:none; border:none; color:var(--gray); cursor:pointer;">ยกเลิกการแก้ไข</button>
+        </div>
+
+        <!-- ฝั่งตารางรายการ -->
+        <div class="card table-card">
+            <div style="padding: 20px; font-weight: bold; border-bottom: 1px solid #eee;">สถานะการเคลมสินค้า</div>
+            <table>
+                <thead><tr><th>วันที่</th><th>S/N / รุ่น</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+                <tbody id="user-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0; color:var(--blue)">รายละเอียด</h3>
+            <div id="modal-info" style="line-height: 2;"></div>
+            <div id="modal-imgs" class="preview-container" style="border-top:1px solid #eee; margin-top:15px; padding-top:15px;"></div>
+            <button class="btn-main" id="btn-pdf-dl" style="background:#333; margin-top:20px;">ดาวน์โหลด PDF</button>
+            <button class="btn-main" style="background:#eee; color:#333; margin-top:10px;" onclick="closeModal()">ปิด</button>
+        </div>
+    </div>
+
+    <script>
+        let currentImages = []; // ตัวแปรเก็บรูปภาพปัจจุบัน
+        const DB_KEY = 'claim_db';
+
+        function startEdit(id) {
+            const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+            const item = db.find(x => x.id === id);
+            
+            if (!item) return;
+
+            // นำค่าไปใส่ใน Input ต่างๆ
+            document.getElementById('edit-id').value = item.id;
+            document.getElementById('c-name').value = item.name;
+            document.getElementById('c-sn').value = item.sn;
+            document.getElementById('c-model').value = item.model;
+            document.getElementById('c-desc').value = item.desc;
+            
+            // โหลดรูปภาพเดิมเข้าระบบ
+            currentImages = item.images ? [...item.images] : [];
+            renderPreview();
+
+            // เปลี่ยนหน้าตา UI ให้รู้ว่ากำลังแก้ไข
+            document.getElementById('form-title').innerText = "📝 กำลังแก้ไขข้อมูลการเคลม";
+            const saveBtn = document.querySelector('button[onclick="saveClaim()"]');
+            saveBtn.innerText = "บันทึกการเปลี่ยนแปลง";
+            saveBtn.style.background = "orange";
+            document.getElementById('btn-reset').style.display = "block";
+
+            // เลื่อนหน้าจอขึ้นไปที่ฟอร์ม
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleImages() {
+            const files = document.getElementById('c-files').files;
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => { currentImages.push(e.target.result); renderPreview(); };
+                reader.readAsDataURL(file);
+            });
+            document.getElementById('c-files').value = "";
+        }
+
+        function renderPreview() {
+            document.getElementById('preview-area').innerHTML = currentImages.map((src, i) => `
+                <div class="img-box"><img src="${src}"><div class="btn-del-img" onclick="removeImg(${i})">×</div></div>
+            `).join('');
+        }
+        function removeImg(i) { currentImages.splice(i, 1); renderPreview(); }
+
+        function saveClaim() {
+            const editId = document.getElementById('edit-id').value;
+            const sn = document.getElementById('c-sn').value;
+            const name = document.getElementById('c-name').value;
+            
+            if (!sn || !name) return alert('กรุณากรอก S/N และชื่อผู้แจ้ง');
+
+            let db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+
+            if (editId) {
+                // --- โหมด: แก้ไขข้อมูลเดิม ---
+                const index = db.findIndex(x => x.id == editId);
+                if (index !== -1) {
+                    db[index].name = name;
+                    db[index].sn = sn;
+                    db[index].model = document.getElementById('c-model').value;
+                    db[index].desc = document.getElementById('c-desc').value;
+                    db[index].images = currentImages; // อัปเดตรูปภาพ (ถ้ามีการเพิ่ม/ลบ)
+                }
+            } else {
+                // --- โหมด: เพิ่มข้อมูลใหม่ ---
+                const newData = {
+                    id: Date.now(),
+                    name: name,
+                    sn: sn,
+                    model: document.getElementById('c-model').value || '-',
+                    desc: document.getElementById('c-desc').value || '-',
+                    images: currentImages,
+                    status: 'รอตรวจสอบ',
+                    date: new Date().toLocaleDateString('th-TH')
+                };
+                db.push(newData);
+            }
+
+            // บันทึกลง LocalStorage
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+            
+            alert(editId ? 'อัปเดตข้อมูลสำเร็จ!' : 'ส่งข้อมูลการเคลมสำเร็จ!');
+            resetForm(); // ล้างฟอร์มกลับเป็นปกติ
+            renderList(); // แสดงตารางใหม่
+        }
+
+        function renderList() {
+            const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+            const tbody = document.getElementById('user-table-body');
+            
+            tbody.innerHTML = db.slice().reverse().map(i => {
+                // เช็คสถานะ: ถ้ายังไม่รับเรื่อง (รอตรวจสอบ) ให้แก้หรือยกเลิกได้
+                const isPending = i.status === 'รอตรวจสอบ';
+                
+                return `
+                    <tr>
+                        <td>${i.date}</td>
+                        <td><b>${i.sn}</b><br><small>${i.model}</small></td>
+                        <td>
+                            <span class="status-badge" style="background:${i.status==='รอตรวจสอบ'?'#ffcc00':i.status==='รับเรื่องแล้ว'?'#00aaff':'#34c759'}">
+                                ${i.status}
+                            </span>
+                        </td>
+                        <td>
+                            <!-- ปุ่ม ดู รายละเอียดมีตลอด -->
+                            <span class="action-link" onclick="viewDetails(${i.id})">ดู</span>
+                            
+                            ${isPending ? `
+                                <!-- ปุ่ม แก้ไข และ ยกเลิก จะปรากฏเฉพาะสถานะ รอตรวจสอบ -->
+                                <span class="action-link" style="color:orange" onclick="startEdit(${i.id})">แก้ไข</span>
+                                <span class="btn-cancel-claim" onclick="cancelClaim(${i.id})">ยกเลิก</span>
+                            ` : `
+                                <!-- ถ้าแอดมินรับเรื่องแล้ว จะแสดงข้อความแจ้งเตือนแทนปุ่มแก้ไข -->
+                                <small style="color:#ccc">ล็อกการแก้ไข</small>
+                            `}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function cancelClaim(id) {
+            if(confirm('คุณต้องการยกเลิกการเคลมรายการนี้ใช่หรือไม่?')) {
+                let db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+                db = db.filter(x => x.id !== id);
+                localStorage.setItem(DB_KEY, JSON.stringify(db));
+                renderList();
+            }
+        }
+
+        function viewDetails(id) {
+            const i = JSON.parse(localStorage.getItem(DB_KEY)).find(x => x.id === id);
+            document.getElementById('modal-info').innerHTML = `<b>ผู้แจ้ง:</b> ${i.name}<br><b>S/N:</b> ${i.sn}<br><b>สถานะ:</b> ${i.status}<br><b>ปัญหา:</b> ${i.desc}`;
+            document.getElementById('modal-imgs').innerHTML = i.images.map(s => `<img src="${s}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;">`).join('');
+            document.getElementById('btn-pdf-dl').onclick = () => printPDF(i);
+            document.getElementById('detailModal').style.display = 'block';
+        }
+
+        function printPDF(i) {
+            const win = window.open('', '_blank');
+            win.document.write(`<html><head><title>Claim_${i.sn}</title></head><body style="font-family:Sarabun, sans-serif; padding:30px;">
+                <h1>ใบแจ้งเคลมสินค้า</h1><hr>
+                <p><b>S/N:</b> ${i.sn} | <b>รุ่น:</b> ${i.model}</p><p><b>ปัญหา:</b> ${i.desc}</p>
+                <div>${i.images.map(s=>`<img src="${s}" style="width:200px; margin:5px;">`).join('')}</div>
+                <script>window.onload=function(){window.print();window.close();}<\/script></body></html>`);
+        }
+
+        function resetForm() {
+            document.getElementById('edit-id').value = "";
+            document.getElementById('c-name').value = "";
+            document.getElementById('c-sn').value = "";
+            document.getElementById('c-model').value = "";
+            document.getElementById('c-desc').value = "";
+            currentImages = [];
+            renderPreview();
+            
+            // ปรับ UI กลับเป็นโหมด "เพิ่มใหม่"
+            document.getElementById('form-title').innerText = "ลงทะเบียนเคลมสินค้า";
+            const saveBtn = document.querySelector('button[onclick="saveClaim()"]');
+            saveBtn.innerText = "ส่งข้อมูลการเคลม";
+            saveBtn.style.background = "#007bff";
+            document.getElementById('btn-reset').style.display = "none";
+        }
+        function closeModal() { document.getElementById('detailModal').style.display='none'; }
+        window.onload = renderList;
+    </script>
+</body>
+</html>

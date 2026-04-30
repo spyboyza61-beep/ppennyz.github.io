@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS CLAIM - ADMIN</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --blue: #007bff; --bg: #f4f7f9; --border: #dee2e6; }
+        body { font-family: 'Sarabun', sans-serif; background: var(--bg); margin: 0; }
+        .header { background: #fff; padding: 15px 40px; border-bottom: 1px solid var(--border); display: flex; align-items: center; position: sticky; top: 0; }
+        .btn-back { text-decoration: none; color: var(--blue); font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .nav-title { flex: 1; text-align: center; font-weight: bold; color: var(--blue); margin-right: 120px; }
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        .card { background: #fff; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #fafafa; padding: 15px; text-align: left; color: #888; border-bottom: 1px solid var(--border); font-size: 13px; }
+        td { padding: 20px 15px; border-bottom: 1px solid var(--border); font-size: 14px; }
+        select { padding: 8px; border-radius: 8px; border: 1px solid #ddd; font-family: 'Sarabun'; }
+        .img-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 5px; margin-right: 5px; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="admin-index.html" class="btn-back"><i class="fas fa-arrow-left"></i> กลับหน้าจัดการ</a>
+        <div class="nav-title"><i class="fas fa-user-shield"></i> รายการเคลมสินค้าทั้งหมด (ADMIN)</div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <table>
+                <thead><tr><th>วันที่</th><th>S/N / รุ่น</th><th>ผู้แจ้ง / ปัญหา</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+                <tbody id="admin-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const DB_KEY = 'claim_db'; // ต้องชื่อเดียวกับฝั่ง User
+
+        
+       function renderAdmin() {
+    // ดึงข้อมูลจาก LocalStorage
+    const rawData = localStorage.getItem(DB_KEY);
+    const db = JSON.parse(rawData || '[]');
+    
+    const tbody = document.getElementById('admin-table-body');
+    
+    if (db.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">ยังไม่มีรายการแจ้งเคลมเข้ามา</td></tr>';
+        return;
+    }
+
+    // แสดงรายการ (เรียงจากใหม่ไปเก่า)
+    tbody.innerHTML = db.slice().reverse().map(i => `
+        <tr>
+            <td>${i.date}</td>
+            <td><b style="color:#007bff">${i.sn}</b><br><small>${i.model}</small></td>
+            <td><b>${i.name}</b><br><small>${i.desc}</small></td>
+            <td>
+                <select onchange="updateStatus(${i.id}, this.value)">
+                    <option value="รอตรวจสอบ" ${i.status==='รอตรวจสอบ'?'selected':''}>รอตรวจสอบ</option>
+                    <option value="รับเรื่องแล้ว" ${i.status==='รับเรื่องแล้ว'?'selected':''}>รับเรื่องแล้ว</option>
+                    <option value="เคลมสำเร็จ" ${i.status==='เคลมสำเร็จ'?'selected':''}>เคลมสำเร็จ</option>
+                </select>
+            </td>
+            <td><button onclick="deleteClaim(${i.id})" style="color:red; border:none; background:none; cursor:pointer;">ลบ</button></td>
+        </tr>
+    `).join('');
+}
+
+// สำคัญมาก: ต้องมีบรรทัดนี้เพื่อให้ข้อมูลขึ้นตอนเปิดหน้า
+window.onload = renderAdmin;
+
+        function updateStatus(id, newStatus) {
+    let db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+    const idx = db.findIndex(x => x.id === id);
+    if (idx !== -1) {
+        db[idx].status = newStatus;
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        renderAdmin(); // รีเฟรชตาราง
+    }
+}
+        function deleteClaim(id) {
+            if(confirm('ยืนยันการลบรายการนี้?')) {
+                let db = JSON.parse(localStorage.getItem('claim_db') || '[]');
+                localStorage.setItem('claim_db', JSON.stringify(db.filter(x => x.id !== id)));
+                renderAdmin();
+            }
+        }
+        window.onload = renderAdmin;
+    </script>
+</body>
+</html>

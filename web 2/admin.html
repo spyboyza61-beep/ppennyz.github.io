@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | CCTV Control</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --apple-blue: #0071e3;
+            --apple-bg: #f5f5f7;
+            --sidebar-bg: rgba(245, 245, 247, 0.8);
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+            background-color: #ffffff;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar Style (macOS Style) */
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(0,0,0,0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 10px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #86868b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            text-decoration: none;
+            color: #1d1d1f;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(0,0,0,0.05);
+        }
+
+        .nav-item.active {
+            background-color: var(--apple-blue);
+            color: white;
+        }
+
+        .nav-item i {
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 40px 60px;
+            overflow-y: auto;
+        }
+
+        .admin-card {
+            background: #fff;
+            border: 1px solid #d2d2d7;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #f5f5f7;
+        }
+
+        .setting-row:last-child { border-bottom: none; }
+
+        .btn-save {
+            background: var(--apple-blue);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        /* Security Input */
+        .pin-input {
+            letter-spacing: 5px;
+            font-family: monospace;
+            font-size: 20px;
+            text-align: center;
+            width: 150px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div style="padding: 10px 10px 30px;"><i class="fas fa-shield-alt"></i> <strong>Admin Console</strong></div>
+        
+        <div class="sidebar-header">General</div>
+        <a href="index.html" class="nav-item"><i class="fas fa-home"></i> กลับหน้าหลัก</a>
+        
+        <div class="sidebar-header" style="margin-top:20px;">Security</div>
+        <a href="#" class="nav-item active"><i class="fas fa-key"></i> รหัสแอดมิน & สิทธิ์</a>
+        <a href="#" class="nav-item"><i class="fas fa-users"></i> จัดการพนักงาน</a>
+        
+        <div class="sidebar-header" style="margin-top:20px;">System</div>
+        <a href="#" class="nav-item"><i class="fas fa-database"></i> สำรองข้อมูลสต๊อก</a>
+        <a href="#" class="nav-item"><i class="fas fa-cog"></i> ตั้งค่าระบบ</a>
+    </div>
+
+    <div class="main-content">
+        <h1 style="font-size: 34px; margin-bottom: 10px;">รหัสแอดมิน & การเข้าถึง</h1>
+        <p style="color: #86868b; margin-bottom: 40px;">จัดการรหัสผ่านความปลอดภัยสำหรับการเข้าถึงฟังก์ชันระดับสูง</p>
+
+        <div class="admin-card">
+            <h3 style="margin-bottom: 20px;">รหัสยืนยันการทำรายการ (Admin PIN)</h3>
+            <div class="setting-row">
+                <div>
+                    <strong>รหัสแอดมินปัจจุบัน</strong>
+                    <p style="font-size: 13px; color: #86868b;">ใช้สำหรับยืนยันการเคลมสินค้าและการยืมอุปกรณ์</p>
+                </div>
+                <input type="password" class="pin-input" value="1234" maxlength="4" style="padding: 10px; border: 1px solid #d2d2d7; border-radius: 8px;">
+            </div>
+            <div class="setting-row">
+                <div>
+                    <strong>สิทธิ์การแก้สต๊อกสินค้า</strong>
+                    <p style="font-size: 13px; color: #86868b;">อนุญาตให้เฉพาะแอดมินแก้ไขจำนวนสินค้าโดยตรง</p>
+                </div>
+                <input type="checkbox" checked>
+            </div>
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="btn-save">อัปเดตรหัสผ่าน</button>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <h3 style="margin-bottom: 20px;">สิทธิ์การใช้งานหน้าเมนู</h3>
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr style="text-align: left; border-bottom: 1px solid #d2d2d7;">
+                    <th style="padding: 10px;">เมนู</th>
+                    <th>ผู้ใช้ทั่วไป</th>
+                    <th>แอดมิน</th>
+                </tr>
+                <tr style="border-bottom: 1px solid #f5f5f7;">
+                    <td style="padding: 10px;">แจ้งซ่อม</td>
+                    <td><i class="fas fa-check-circle" style="color: green;"></i></td>
+                    <td><i class="fas fa-check-circle" style="color: green;"></i></td>
+                </tr>
+                <tr style="border-bottom: 1px solid #f5f5f7;">
+                    <td style="padding: 10px;">จัดการสต๊อก</td>
+                    <td><i class="fas fa-times-circle" style="color: #d2d2d7;"></i></td>
+                    <td><i class="fas fa-check-circle" style="color: green;"></i></td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px;">ออกรายงานสรุป</td>
+                    <td><i class="fas fa-times-circle" style="color: #d2d2d7;"></i></td>
+                    <td><i class="fas fa-check-circle" style="color: green;"></i></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+</body>
+</html>

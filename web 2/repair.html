@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS REPAIR - USER SYSTEM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --blue: #007bff; --bg: #f4f7f9; --text: #333; --border: #dee2e6; --red: #ff3b30; }
+        body { font-family: 'Sarabun', sans-serif; background: var(--bg); margin: 0; color: var(--text); }
+        .header { background: #fff; padding: 15px 40px; display: flex; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+        .btn-back { text-decoration: none; color: var(--blue); font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .nav-title { flex: 1; text-align: center; font-weight: bold; font-size: 18px; color: var(--blue); margin-right: 80px; }
+        .main-content { max-width: 1200px; margin: 40px auto; padding: 0 20px; display: grid; grid-template-columns: 380px 1fr; gap: 30px; }
+        .card { background: #fff; border-radius: 15px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); height: fit-content; }
+        .card-title { font-weight: bold; margin-bottom: 20px; font-size: 18px; border-left: 5px solid var(--blue); padding-left: 12px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; color: #666; margin-bottom: 5px; font-weight: bold; }
+        input, textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; box-sizing: border-box; font-family: 'Sarabun'; background: #fafafa; }
+        .preview-container { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .img-box { position: relative; width: 75px; height: 75px; }
+        .img-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; }
+        .btn-del { position: absolute; top: -5px; right: -5px; background: var(--red); color: #fff; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; border: 2px solid #fff; }
+        .btn-main { background: var(--blue); color: #fff; border: none; width: 100%; padding: 15px; border-radius: 12px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        .table-card { padding: 0; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #fafafa; padding: 15px; text-align: left; font-size: 13px; color: #888; border-bottom: 1px solid var(--border); }
+        td { padding: 18px 15px; border-bottom: 1px solid var(--border); font-size: 14px; }
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; color: white; }
+        .action-link { color: var(--blue); text-decoration: none; font-weight: bold; cursor: pointer; margin-right: 10px; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+        .modal-content { background: #fff; margin: 5% auto; width: 90%; max-width: 500px; border-radius: 20px; padding: 30px; position: relative; max-height: 85vh; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="index.html" class="btn-back"><i class="fas fa-chevron-left"></i> กลับหน้าหลัก</a>
+        <div class="nav-title"><i class="fas fa-tools"></i> TTS REPAIR SYSTEM</div>
+    </div>
+
+    <div class="main-content">
+        <div class="card">
+            <div class="card-title" id="form-title">แจ้งซ่อมอุปกรณ์</div>
+            <input type="hidden" id="edit-id">
+            
+            <div class="form-group">
+                <label>ชื่อผู้แจ้ง</label>
+                <input type="text" id="r-name" placeholder="ระบุชื่อ-นามสกุล">
+            </div>
+            <div class="form-group">
+                <label>อุปกรณ์ที่เสีย (รุ่น/แบรนด์)</label>
+                <input type="text" id="r-item" placeholder="เช่น Printer HP LaserJet">
+            </div>
+            <div class="form-group">
+                <label>Serial Number (S/N)</label>
+                <input type="text" id="r-sn" placeholder="ระบุหมายเลขซีเรียลอุปกรณ์">
+            </div>
+            <div class="form-group">
+                <label>อาการเสีย / รายละเอียด</label>
+                <textarea id="r-desc" rows="3" placeholder="ระบุอาการเบื้องต้น"></textarea>
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-camera"></i> รูปภาพประกอบ</label>
+                <input type="file" id="r-files" accept="image/*" multiple onchange="handleImages()">
+                <div id="preview-area" class="preview-container"></div>
+            </div>
+            
+            <button class="btn-main" id="btn-save" onclick="saveRepair()">บันทึกข้อมูล</button>
+            <button id="btn-cancel" onclick="resetForm()" style="display:none; width:100%; margin-top:10px; background:none; border:none; color:var(--red); cursor:pointer; font-weight:bold;">ยกเลิกการแก้ไข</button>
+        </div>
+
+        <div class="card table-card">
+            <div style="padding: 20px; font-weight: bold; border-bottom: 1px solid #eee;">ประวัติแจ้งซ่อมล่าสุด</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>วันที่</th>
+                        <th>รายการ / S/N</th>
+                        <th>สถานะ</th>
+                        <th>การดำเนินการ</th>
+                    </tr>
+                </thead>
+                <tbody id="user-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0; color:var(--blue)">รายละเอียดการแจ้งซ่อม</h3>
+            <div id="modal-info" style="line-height: 2; font-size: 15px;"></div>
+            <div id="modal-imgs" class="preview-container" style="border-top:1px solid #eee; margin-top:15px; padding-top:15px;"></div>
+            <button class="btn-main" id="btn-pdf-download" style="background:#333; margin-top:20px;"><i class="fas fa-file-pdf"></i> ดาวน์โหลด PDF</button>
+            <button class="btn-main" style="background:#eee; color:#333; margin-top:10px;" onclick="closeModal()">ปิดหน้าต่าง</button>
+        </div>
+    </div>
+
+    <script>
+        let currentImages = [];
+
+        function handleImages() {
+            const files = document.getElementById('r-files').files;
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => { currentImages.push(e.target.result); renderPreview(); };
+                reader.readAsDataURL(file);
+            });
+            document.getElementById('r-files').value = "";
+        }
+
+        function renderPreview() {
+            const area = document.getElementById('preview-area');
+            area.innerHTML = currentImages.map((src, i) => `
+                <div class="img-box"><img src="${src}"><div class="btn-del" onclick="removeImg(${i})">×</div></div>
+            `).join('');
+        }
+
+        function removeImg(i) { currentImages.splice(i, 1); renderPreview(); }
+
+        function saveRepair() {
+            const editId = document.getElementById('edit-id').value;
+            const name = document.getElementById('r-name').value;
+            const item = document.getElementById('r-item').value;
+            const sn = document.getElementById('r-sn').value;
+
+            if(!name || !item || !sn) return alert('กรุณากรอกชื่อ, อุปกรณ์ และ S/N ให้ครบถ้วน');
+
+            let db = JSON.parse(localStorage.getItem('repair_db') || '[]');
+            const data = {
+                id: editId ? parseInt(editId) : Date.now(),
+                name: name,
+                item: item,
+                sn: sn, // บันทึก S/N
+                desc: document.getElementById('r-desc').value || '-',
+                images: currentImages,
+                status: editId ? db.find(x=>x.id==editId).status : 'รอดำเนินการ',
+                date: editId ? db.find(x=>x.id==editId).date : new Date().toLocaleDateString('th-TH')
+            };
+
+            if(editId) {
+                const idx = db.findIndex(x => x.id === data.id);
+                db[idx] = data;
+            } else {
+                db.push(data);
+            }
+
+            localStorage.setItem('repair_db', JSON.stringify(db));
+            alert('บันทึกเรียบร้อย');
+            resetForm();
+            renderList();
+        }
+
+        function renderList() {
+            const db = JSON.parse(localStorage.getItem('repair_db') || '[]');
+            const tbody = document.getElementById('user-table-body');
+            tbody.innerHTML = db.slice().reverse().map(i => {
+                let stColor = i.status === 'รอดำเนินการ' ? '#ffcc00' : (i.status === 'กำลังซ่อม' ? '#00aaff' : '#34c759');
+                return `
+                    <tr>
+                        <td style="color:#888">${i.date}</td>
+                        <td><b>${i.item}</b><br><small style="color:#666">S/N: ${i.sn || '-'}</small></td>
+                        <td><span class="status-badge" style="background:${stColor}">${i.status}</span></td>
+                        <td>
+                            <span class="action-link" onclick="viewDetails(${i.id})">ดู</span>
+                            <span class="action-link" style="color:orange" onclick="startEdit(${i.id})">แก้ไข</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function viewDetails(id) {
+            const i = JSON.parse(localStorage.getItem('repair_db')).find(x => x.id === id);
+            document.getElementById('modal-info').innerHTML = `
+                <b>ผู้แจ้ง:</b> ${i.name}<br>
+                <b>อุปกรณ์:</b> ${i.item}<br>
+                <b>S/N:</b> ${i.sn || '-'}<br>
+                <b>อาการ:</b> ${i.desc}<br>
+                <b>สถานะ:</b> ${i.status}
+            `;
+            document.getElementById('modal-imgs').innerHTML = i.images.map(src => `<img src="${src}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;">`).join('');
+            document.getElementById('btn-pdf-download').onclick = () => printPDF(i);
+            document.getElementById('detailModal').style.display = 'block';
+        }
+
+        function startEdit(id) {
+            const i = JSON.parse(localStorage.getItem('repair_db')).find(x => x.id === id);
+            document.getElementById('edit-id').value = i.id;
+            document.getElementById('r-name').value = i.name;
+            document.getElementById('r-item').value = i.item;
+            document.getElementById('r-sn').value = i.sn || '';
+            document.getElementById('r-desc').value = i.desc;
+            currentImages = [...i.images];
+            renderPreview();
+            document.getElementById('form-title').innerText = "📝 แก้ไขข้อมูลแจ้งซ่อม";
+            document.getElementById('btn-save').innerText = "บันทึกการแก้ไข";
+            document.getElementById('btn-cancel').style.display = "block";
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function printPDF(i) {
+            const win = window.open('', '_blank');
+            win.document.write(`<html><head><title>Job_${i.sn}</title><style>body{font-family:Sarabun, sans-serif;padding:40px;} h1{color:#007bff;border-bottom:2px solid #007bff;}</style></head><body>
+                <h1>ใบแจ้งซ่อมอุปกรณ์</h1>
+                <p><b>วันที่:</b> ${i.date} | <b>สถานะ:</b> ${i.status}</p>
+                <p><b>S/N:</b> ${i.sn || '-'}</p>
+                <p><b>ผู้แจ้ง:</b> ${i.name} | <b>อุปกรณ์:</b> ${i.item}</p>
+                <p><b>อาการเสีย:</b> ${i.desc}</p>
+                <div>${i.images.map(s => `<img src="${s}" style="width:250px;border-radius:10px;margin:5px;">`).join('')}</div>
+                <script>window.onload=function(){window.print();window.close();}<\/script></body></html>`);
+            win.document.close();
+        }
+
+        function resetForm() {
+            document.getElementById('edit-id').value = "";
+            document.getElementById('r-name').value = "";
+            document.getElementById('r-item').value = "";
+            document.getElementById('r-sn').value = "";
+            document.getElementById('r-desc').value = "";
+            currentImages = [];
+            renderPreview();
+            document.getElementById('form-title').innerText = "แจ้งซ่อมอุปกรณ์";
+            document.getElementById('btn-save').innerText = "บันทึกข้อมูล";
+            document.getElementById('btn-cancel').style.display = "none";
+        }
+
+        function closeModal() { document.getElementById('detailModal').style.display = 'none'; }
+        window.onload = renderList;
+    </script>
+</body>
+</html>

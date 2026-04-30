@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | จัดการคลังสินค้า</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --apple-bg: #f5f5f7; --blue: #0071e3; --white: #ffffff; --border: #d2d2d7; --text-main: #1d1d1f; --text-sub: #86868b; }
+        body { margin: 0; font-family: -apple-system, sans-serif; background-color: var(--apple-bg); color: var(--text-main); }
+        .nav-header { background: #fff; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e5e5; position: sticky; top: 0; z-index: 100; }
+        .back-btn { text-decoration: none; color: var(--blue); font-size: 14px; }
+        .container { max-width: 1100px; margin: 40px auto; padding: 0 20px; }
+        .main-grid { display: grid; grid-template-columns: 350px 1fr; gap: 30px; }
+        .card { background: var(--white); border-radius: 20px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: var(--text-sub); }
+        input, select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border); box-sizing: border-box; }
+        .btn-add { width: 100%; padding: 12px; background: var(--blue); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; padding: 12px; font-size: 13px; color: var(--text-sub); border-bottom: 1px solid #eee; }
+        td { padding: 12px; border-bottom: 1px solid #f9f9f9; }
+        .qty-control { display: flex; align-items: center; gap: 10px; }
+        .btn-qty { border: none; background: #eee; width: 28px; height: 28px; border-radius: 5px; cursor: pointer; }
+        .btn-delete { color: #ff3b30; cursor: pointer; border: none; background: none; }
+    </style>
+</head>
+<body>
+    <div class="nav-header">
+        <a href="admin-index.html" class="back-btn"><i class="fas fa-chevron-left"></i> กลับหน้า Admin</a>
+        <div style="font-weight: 700;">จัดการสต็อกสินค้า</div>
+        <div></div>
+    </div>
+
+    <div class="container">
+        <div class="main-grid">
+            <div class="card">
+                <h3 style="margin-top:0">เพิ่มสินค้าใหม่</h3>
+                <div class="form-group">
+                    <label>ชื่อสินค้า</label>
+                    <input type="text" id="p-name" placeholder="เช่น Camera Hikvision">
+                </div>
+                <div class="form-group">
+                    <label>รุ่น / Model</label>
+                    <input type="text" id="p-model" placeholder="ระบุรุ่น">
+                </div>
+                <div class="form-group">
+                    <label>จำนวนเริ่มต้น</label>
+                    <input type="number" id="p-qty" value="0">
+                </div>
+                <div class="form-group">
+                    <label>จำนวนสูงสุด (Max)</label>
+                    <input type="number" id="p-max" value="100">
+                </div>
+                <button class="btn-add" onclick="addProduct()">บันทึกเข้าคลัง</button>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-top:0">รายการสต็อกปัจจุบัน</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>สินค้า</th>
+                            <th>จำนวนปัจจุบัน / Max</th>
+                            <th>จัดการจำนวน</th>
+                            <th>ลบ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stock-admin-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function addProduct() {
+            const name = document.getElementById('p-name').value;
+            const model = document.getElementById('p-model').value;
+            const current = parseInt(document.getElementById('p-qty').value);
+            const max = parseInt(document.getElementById('p-max').value);
+
+            if(!name || !model) return alert("กรุณากรอกข้อมูลให้ครบ");
+
+            const newProduct = { id: Date.now(), name, model, current, max };
+            let stock = JSON.parse(localStorage.getItem('productStock')) || [];
+            stock.push(newProduct);
+            localStorage.setItem('productStock', JSON.stringify(stock));
+            
+            // ล้างฟอร์มและโหลดตาราง
+            document.getElementById('p-name').value = '';
+            document.getElementById('p-model').value = '';
+            loadStock();
+        }
+
+        function loadStock() {
+            const stock = JSON.parse(localStorage.getItem('productStock')) || [];
+            const tbody = document.getElementById('stock-admin-body');
+            tbody.innerHTML = stock.map(item => `
+                <tr>
+                    <td><strong>${item.name}</strong><br><small>${item.model}</small></td>
+                    <td>${item.current} / ${item.max}</td>
+                    <td>
+                        <div class="qty-control">
+                            <button class="btn-qty" onclick="updateQty(${item.id}, -1)">-</button>
+                            <button class="btn-qty" onclick="updateQty(${item.id}, 1)">+</button>
+                        </div>
+                    </td>
+                    <td><button class="btn-delete" onclick="deleteProduct(${item.id})"><i class="fas fa-trash"></i></button></td>
+                </tr>
+            `).join('');
+        }
+
+        function updateQty(id, change) {
+            let stock = JSON.parse(localStorage.getItem('productStock')) || [];
+            const index = stock.findIndex(p => p.id === id);
+            if(index !== -1) {
+                stock[index].current = Math.max(0, stock[index].current + change);
+                localStorage.setItem('productStock', JSON.stringify(stock));
+                loadStock();
+            }
+        }
+
+        function deleteProduct(id) {
+            if(!confirm("ยืนยันการลบสินค้านี้?")) return;
+            let stock = JSON.parse(localStorage.getItem('productStock')) || [];
+            stock = stock.filter(p => p.id !== id);
+            localStorage.setItem('productStock', JSON.stringify(stock));
+            loadStock();
+        }
+
+        window.onload = loadStock;
+    </script>
+</body>
+</html>

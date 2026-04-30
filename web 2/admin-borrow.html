@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>จัดการยืมสินค้า - ADMIN</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background: #f4f7f9; padding: 30px; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-back { text-decoration: none; color: #666; font-weight: bold; }
+        .btn-report { background: #28a745; color: #fff; border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px; border-bottom: 1px solid #eee; text-align: left; }
+        th { background: #007bff; color: #fff; }
+        .returned { background-color: #e6ffed !important; }
+        select { padding: 6px; border-radius: 5px; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+
+<div class="admin-header">
+    <a href="admin-index.html" class="btn-back"><i class="fas fa-chevron-left"></i> ย้อนกลับ</a>
+    <h2>จัดการรายการยืม-คืน</h2>
+    <button class="btn-report" onclick="exportReport()"><i class="fas fa-file-download"></i> ออกรายงาน PDF</button>
+</div>
+
+<div class="card">
+    <table>
+        <thead><tr><th>วันที่</th><th>S/N / รุ่น</th><th>ชื่อผู้ยืม</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+        <tbody id="admin-table-body"></tbody>
+    </table>
+</div>
+
+<script>
+    const DB_KEY = 'borrow_db';
+
+    function renderAdmin() {
+        const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+        document.getElementById('admin-table-body').innerHTML = db.slice().reverse().map(i => `
+            <tr class="${i.status === 'รับคืนแล้ว' ? 'returned' : ''}">
+                <td>${i.date}</td>
+                <td><b>${i.sn}</b><br><small>${i.model}</small></td>
+                <td>${i.name}</td>
+                <td>
+                    <select onchange="updateStatus(${i.id}, this.value)">
+                        <option value="รออนุมัติ" ${i.status==='รออนุมัติ'?'selected':''}>รออนุมัติ</option>
+                        <option value="อนุมัติแล้ว" ${i.status==='อนุมัติแล้ว'?'selected':''}>กำลังยืม</option>
+                        <option value="รับคืนแล้ว" ${i.status==='รับคืนแล้ว'?'selected':''}>✅ คืนแล้ว</option>
+                        <option value="ปฏิเสธ" ${i.status==='ปฏิเสธ'?'selected':''}>ปฏิเสธ</option>
+                    </select>
+                </td>
+                <td><i class="fas fa-trash" style="color:red; cursor:pointer" onclick="deleteItem(${i.id})"></i></td>
+            </tr>
+        `).join('');
+    }
+
+    function updateStatus(id, status) {
+        let db = JSON.parse(localStorage.getItem(DB_KEY));
+        const idx = db.findIndex(x => x.id === id);
+        db[idx].status = status;
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        renderAdmin();
+    }
+
+    function exportReport() {
+        const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+        const win = window.open('', '_blank');
+        let rows = db.map((i, idx) => `<tr><td>${idx+1}</td><td>${i.date}</td><td>${i.name}</td><td>${i.sn}</td><td>${i.status}</td></tr>`).join('');
+        win.document.write(`
+            <html><head><title>Report</title><style>
+                body { font-family: 'Sarabun', sans-serif; padding: 20px; }
+                table { width: 100%; border-collapse: collapse; }
+                th, td { border: 1px solid #333; padding: 10px; text-align: left; }
+                th { background: #f2f2f2; }
+            </style></head><body>
+            <h2 style="text-align:center">รายงานสรุปการยืม-คืนสินค้า</h2>
+            <table><thead><tr><th>#</th><th>วันที่</th><th>ผู้ยืม</th><th>S/N</th><th>สถานะ</th></tr></thead>
+            <tbody>${rows}</tbody></table>
+            <script>window.onload=function(){ window.print(); window.close(); }<\/script></body></html>
+        `);
+    }
+
+    function deleteItem(id) {
+        if(confirm('ลบรายการนี้?')) {
+            let db = JSON.parse(localStorage.getItem(DB_KEY));
+            localStorage.setItem(DB_KEY, JSON.stringify(db.filter(x => x.id != id)));
+            renderAdmin();
+        }
+    }
+    window.onload = renderAdmin;
+</script>
+</body>
+</html>

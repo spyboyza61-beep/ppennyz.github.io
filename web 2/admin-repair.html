@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS REPAIR - ADMIN SYSTEM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --blue: #007bff; --bg: #f4f7f9; --text: #333; --border: #dee2e6; --red: #ff3b30; }
+        body { font-family: 'Sarabun', sans-serif; background: var(--bg); margin: 0; color: var(--text); }
+        
+        /* Header พร้อมปุ่มย้อนกลับ */
+        .header { background: #fff; padding: 15px 40px; display: flex; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+        .btn-back { text-decoration: none; color: var(--blue); font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 8px; transition: 0.3s; }
+        .btn-back:hover { opacity: 0.7; }
+        .nav-title { flex: 1; text-align: center; font-weight: bold; font-size: 18px; color: var(--blue); margin-right: 100px; }
+
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        
+        .card { background: #fff; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden; }
+        .card-header { padding: 20px; font-weight: bold; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #fafafa; padding: 15px; text-align: left; font-size: 13px; color: #888; border-bottom: 1px solid var(--border); }
+        td { padding: 20px 15px; border-bottom: 1px solid var(--border); font-size: 14px; }
+        
+        /* Status & Actions */
+        select { padding: 8px; border-radius: 8px; border: 1px solid #ddd; font-family: 'Sarabun'; cursor: pointer; outline: none; }
+        select:focus { border-color: var(--blue); }
+        
+        .btn-action { border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px; transition: 0.3s; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-pdf { background: #333; color: #fff; }
+        .btn-del { background: none; color: var(--red); }
+        .btn-action:hover { opacity: 0.8; }
+
+        .img-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 5px; border: 1px solid #ddd; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="admin-index.html" class="btn-back">
+            <i class="fas fa-arrow-left"></i> กลับหน้าจัดการ
+        </a>
+        <div class="nav-title"><i class="fas fa-user-shield"></i> TTS REPAIR - ADMIN PANEL</div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <span>รายการแจ้งซ่อมทั้งหมด</span>
+                <span style="font-weight: normal; font-size: 13px; color: #666;">จัดการสถานะและตรวจสอบข้อมูล</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>วันที่แจ้ง</th>
+                        <th>ผู้แจ้ง / S/N</th>
+                        <th>อุปกรณ์ / อาการเสีย</th>
+                        <th>สถานะงาน</th>
+                        <th>การดำเนินการ</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-table-body">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function renderAdminList() {
+            const db = JSON.parse(localStorage.getItem('repair_db') || '[]');
+            const tbody = document.getElementById('admin-table-body');
+            
+            if (db.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#999; padding:50px;">ไม่พบข้อมูลการแจ้งซ่อม</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = db.slice().reverse().map(i => `
+                <tr>
+                    <td style="color:#888">${i.date}</td>
+                    <td>
+                        <b>${i.name}</b><br>
+                        <small style="color:var(--blue); font-weight:bold;">S/N: ${i.sn || '-'}</small>
+                    </td>
+                    <td>
+                        <b>${i.item}</b><br>
+                        <small style="color:#666">${i.desc}</small>
+                        <div style="margin-top:5px; display:flex; gap:5px;">
+                            ${(i.images || []).map(img => `<img src="${img}" class="img-thumb" onclick="previewImage('${img}')">`).join('')}
+                        </div>
+                    </td>
+                    <td>
+                        <select onchange="updateStatus(${i.id}, this.value)">
+                            <option value="รอดำเนินการ" ${i.status === 'รอดำเนินการ' ? 'selected' : ''}>รอดำเนินการ</option>
+                            <option value="กำลังซ่อม" ${i.status === 'กำลังซ่อม' ? 'selected' : ''}>กำลังซ่อม</option>
+                            <option value="ซ่อมสำเร็จ" ${i.status === 'ซ่อมสำเร็จ' ? 'selected' : ''}>ซ่อมสำเร็จ</option>
+                        </select>
+                    </td>
+                    <td>
+                        <button class="btn-action btn-pdf" onclick="printJob(${i.id})">
+                            <i class="fas fa-print"></i> ใบงาน
+                        </button>
+                        <button class="btn-action btn-del" onclick="deleteJob(${i.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateStatus(id, newStatus) {
+            let db = JSON.parse(localStorage.getItem('repair_db') || '[]');
+            const idx = db.findIndex(x => x.id === id);
+            if (idx !== -1) {
+                db[idx].status = newStatus;
+                localStorage.setItem('repair_db', JSON.stringify(db));
+                alert('อัปเดตสถานะเป็น: ' + newStatus);
+                renderAdminList();
+            }
+        }
+
+        function deleteJob(id) {
+            if (confirm('คุณต้องการลบข้อมูลการแจ้งซ่อมนี้ใช่หรือไม่?')) {
+                let db = JSON.parse(localStorage.getItem('repair_db') || '[]');
+                db = db.filter(x => x.id !== id);
+                localStorage.setItem('repair_db', JSON.stringify(db));
+                renderAdminList();
+            }
+        }
+
+        function printJob(id) {
+            const i = JSON.parse(localStorage.getItem('repair_db')).find(x => x.id === id);
+            const win = window.open('', '_blank');
+            win.document.write(`
+                <html><head><title>Job_${i.sn}</title>
+                <link href="https://fonts.googleapis.com/css2?family=Sarabun&display=swap" rel="stylesheet">
+                <style>body{font-family:'Sarabun';padding:40px; line-height:1.6;} h1{color:#007bff; border-bottom:2px solid #007bff; padding-bottom:10px;}</style>
+                </head><body>
+                    <h1>ใบสั่งซ่อมอุปกรณ์ (Admin Copy)</h1>
+                    <p><b>วันที่แจ้ง:</b> ${i.date} | <b>สถานะปัจจุบัน:</b> ${i.status}</p>
+                    <p><b>Serial Number (S/N):</b> ${i.sn || '-'}</p>
+                    <p><b>ข้อมูลผู้แจ้ง:</b> ${i.name}</p>
+                    <p><b>อุปกรณ์:</b> ${i.item}</p>
+                    <p><b>รายละเอียดอาการ:</b> ${i.desc}</p>
+                    <hr>
+                    <h3>รูปภาพประกอบ</h3>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                        ${i.images.map(src => `<img src="${src}" style="width:250px; border-radius:10px; border:1px solid #ddd;">`).join('')}
+                    </div>
+                    <script>window.onload=function(){window.print();window.close();}<\/script>
+                </body></html>
+            `);
+            win.document.close();
+        }
+
+        function previewImage(src) {
+            const win = window.open('', '_blank');
+            win.document.write(`<img src="${src}" style="width:100%;">`);
+        }
+
+        window.onload = renderAdminList;
+    </script>
+</body>
+</html>

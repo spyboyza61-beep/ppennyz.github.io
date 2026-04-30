@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | TTS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --tts-blue: #007bff;
+            --tts-text: #1d1d1f;
+            --tts-gray: #8e8e93;
+            --tts-border: #d2d2d7;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: var(--tts-text);
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--tts-blue);
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--tts-border);
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--tts-blue);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 16px;
+            background-color: var(--tts-blue);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-submit:hover {
+            opacity: 0.9;
+        }
+
+        .links {
+            margin-top: 25px;
+            font-size: 14px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .links a {
+            text-decoration: none;
+            color: var(--tts-blue);
+        }
+
+        .divider {
+            margin: 40px 0 20px;
+            border-top: 1px solid #eee;
+            position: relative;
+        }
+
+        .footer-info {
+            font-size: 12px;
+            color: var(--tts-gray);
+            line-height: 1.6;
+        }
+
+        .footer-info i {
+            margin-bottom: 5px;
+            display: block;
+            font-size: 16px;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="login-box" class="login-container">
+        <div class="logo">TTS</div>
+        <h2>ลงชื่อเข้าใช้งานด้วยชื่อผู้ใช้</h2>
+
+        <div class="input-group">
+            <input type="text" id="login-user" placeholder="ชื่อผู้ใช้ หรือ อีเมล">
+        </div>
+        <div class="input-group">
+            <input type="password" id="login-pass" placeholder="รหัสผ่าน">
+        </div>
+
+        <button class="btn-submit" onclick="handleLogin()">เข้าสู่ระบบ</button>
+
+        <div class="links">
+            <a href="#">ลืมรหัสผ่าน?</a>
+            <span>|</span>
+            <a href="javascript:void(0)" onclick="toggleForm()">สร้างบัญชีใหม่</a>
+        </div>
+
+        <div class="divider"></div>
+        <div class="footer-info">
+            <i class="fas fa-info-circle"></i>
+            ระบบนี้สำหรับเจ้าหน้าที่และลูกค้า TTS เท่านั้น<br>
+        </div>
+    </div>
+
+    <div id="signup-box" class="login-container hidden">
+        <div class="logo">TTS</div>
+        <h2>สร้างบัญชีใหม่</h2>
+
+        <div class="input-group">
+            <input type="text" id="reg-user" placeholder="ชื่อผู้ใช้ (Username)">
+        </div>
+        <div class="input-group">
+            <input type="text" id="reg-fullname" placeholder="ชื่อ-นามสกุล">
+        </div>
+        <div class="input-group">
+            <input type="password" id="reg-pass" placeholder="รหัสผ่าน">
+        </div>
+
+        <button class="btn-submit" onclick="handleSignUp()">สมัครสมาชิก</button>
+
+        <div class="links">
+            <a href="javascript:void(0)" onclick="toggleForm()">มีบัญชีอยู่แล้ว? เข้าสู่ระบบ</a>
+        </div>
+    </div>
+
+    <script>
+        // สลับฟอร์มไปมา
+        function toggleForm() {
+            document.getElementById('login-box').classList.toggle('hidden');
+            document.getElementById('signup-box').classList.toggle('hidden');
+        }
+
+        // ระบบสมัครสมาชิก
+        function handleSignUp() {
+            const user = document.getElementById('reg-user').value.trim();
+            const name = document.getElementById('reg-fullname').value.trim();
+            const pass = document.getElementById('reg-pass').value.trim();
+
+            if (!user || !name || !pass) {
+                alert("กรุณากรอกข้อมูลให้ครบทุกช่อง");
+                return;
+            }
+
+            let users = JSON.parse(localStorage.getItem('tts_users')) || [];
+            if (users.find(u => u.username === user)) {
+                alert("ชื่อผู้ใช้งานนี้ถูกใช้ไปแล้ว");
+                return;
+            }
+
+            users.push({ username: user, fullname: name, password: pass });
+            localStorage.setItem('tts_users', JSON.stringify(users));
+
+            alert("สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบ");
+            toggleForm();
+        }
+
+        // ระบบล็อกอิน แยกสิทธิ์ Admin/User
+        function handleLogin() {
+            const userVal = document.getElementById('login-user').value.trim();
+            const passVal = document.getElementById('login-pass').value.trim();
+
+            // 1. ตรวจสอบสิทธิ์ Admin (อ้างอิงจากรูป 1234)
+            if (userVal === "admin" && passVal === "1234") {
+                localStorage.setItem('role', 'admin');
+                localStorage.setItem('currentUser', 'Administrator');
+                window.location.href = 'admin-index.html';
+                return;
+            }
+
+            // 2. ตรวจสอบในฐานข้อมูล User ที่สมัครไว้
+            let users = JSON.parse(localStorage.getItem('tts_users')) || [];
+            const user = users.find(u => u.username === userVal && u.password === passVal);
+
+            if (user) {
+                localStorage.setItem('role', 'user');
+                localStorage.setItem('currentUser', user.fullname);
+                window.location.href = 'index.html';
+            } else {
+                alert("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+            }
+        }
+    </script>
+</body>
+</html>
